@@ -8,6 +8,25 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+
+def _sync_streamlit_secrets() -> None:
+    """Copy keys from Streamlit Cloud Secrets into os.environ when present."""
+    try:
+        for key in (
+            "MISTRAL_API_KEY",
+            "SARVAM_API_KEY",
+            "WHISPER_MODEL",
+            "SARVAM_STT_MODEL",
+            "SARVAM_CHAT_MODEL",
+        ):
+            if key in st.secrets and not os.getenv(key):
+                os.environ[key] = str(st.secrets[key])
+    except Exception:
+        pass
+
+
+_sync_streamlit_secrets()
+
 st.set_page_config(
     page_title="Nexus AI · Study Buddy",
     page_icon="🎓",

@@ -4,21 +4,17 @@ streamlit>=1.57.0
 # --- YouTube / Audio handling ---
 yt-dlp>=2024.8.6
 pydub>=0.25.1
-ffmpeg-python>=0.2.0
+audioop-lts>=0.2.1; python_version >= "3.13"
 requests>=2.31.0
 
 # --- Local transcription (Whisper) ---
 openai-whisper>=20231117
 torch>=2.3.0
-torchaudio>=2.3.0
 
-# --- LangChain + LCEL + Mistral ---
-langchain>=0.3.0
+# --- LangChain + Mistral ---
 langchain-core>=0.3.0
-langchain-community>=0.3.0
 langchain-text-splitters>=0.3.0
 langchain-mistralai>=0.2.0
-mistralai>=1.0.0
 
 # --- RAG: ChromaDB + HuggingFace embeddings ---
 chromadb>=0.5.5
@@ -26,11 +22,6 @@ langchain-chroma>=0.1.4
 langchain-huggingface>=0.1.0
 sentence-transformers>=3.0.1
 
-# --- PDF / TXT export ---
-fpdf2>=2.7.9
-reportlab>=4.2.2
-
 # --- Utilities ---
 python-dotenv>=1.0.1
-tqdm>=4.66.5
 numpy>=1.26.4
