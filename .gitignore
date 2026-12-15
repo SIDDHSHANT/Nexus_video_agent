@@ -1,0 +1,29 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Downloaded / temporary media & local vector DB
+downloads/
+vector_db/
+*.wav
+*.mp3
+*.mp4
+*.mkv
+*.webm
+*.m4a
+
+# OS / IDE
+.DS_Store
+Thumbs.db
