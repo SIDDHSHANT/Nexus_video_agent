@@ -7,17 +7,51 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+_SECRET_ALIASES = {
+    "MISTRAL_API_KEY": "MISTRAL_API_KEY",
+    "MISTRAL": "MISTRAL_API_KEY",
+    "MISTRAL_KEY": "MISTRAL_API_KEY",
+    "SARVAM_API_KEY": "SARVAM_API_KEY",
+    "SARVAM": "SARVAM_API_KEY",
+    "SARVAM_KEY": "SARVAM_API_KEY",
+    "WHISPER_MODEL": "WHISPER_MODEL",
+    "SARVAM_STT_MODEL": "SARVAM_STT_MODEL",
+    "SARVAM_CHAT_MODEL": "SARVAM_CHAT_MODEL",
+}
+
+
+def sync_streamlit_secrets() -> None:
+    """Load keys from Streamlit Secrets (including common aliases/sections) into os.environ."""
+    try:
+        import streamlit as st
+
+        def _walk(mapping) -> None:
+            for raw_key, value in mapping.items():
+                if isinstance(value, dict) or hasattr(value, "items"):
+                    _walk(value)
+                    continue
+                target = _SECRET_ALIASES.get(str(raw_key).strip().upper())
+                if target and value is not None:
+                    cleaned = str(value).strip().strip('"').strip("'")
+                    if cleaned and not os.getenv(target):
+                        os.environ[target] = cleaned
+
+        _walk(st.secrets)
+    except Exception:
+        pass
+
 
 def _validate_api_keys(language: str, might_need_sarvam: bool = True) -> None:
+    sync_streamlit_secrets()
     if not os.getenv("MISTRAL_API_KEY") and not os.getenv("SARVAM_API_KEY"):
         raise RuntimeError(
-            "No AI API key found in your .env file. "
-            "Please add SARVAM_API_KEY or a billed MISTRAL_API_KEY."
+            "No AI API key found. Add SARVAM_API_KEY (or MISTRAL_API_KEY) in "
+            "Streamlit Cloud Secrets, your .env file, or the sidebar 'API keys' box."
         )
     if might_need_sarvam and language.lower() == "hinglish" and not os.getenv("SARVAM_API_KEY"):
         raise RuntimeError(
-            "SARVAM_API_KEY is missing in your .env file. "
-            "Add it to transcribe Hinglish videos, or switch language to English."
+            "SARVAM_API_KEY is missing. Add it in Streamlit Secrets, .env, or the sidebar "
+            "'API keys' box to transcribe Hinglish videos (or switch language to English)."
         )
 
 

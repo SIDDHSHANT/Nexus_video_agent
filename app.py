@@ -8,19 +8,34 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
+_SECRET_ALIASES = {
+    "MISTRAL_API_KEY": "MISTRAL_API_KEY",
+    "MISTRAL": "MISTRAL_API_KEY",
+    "MISTRAL_KEY": "MISTRAL_API_KEY",
+    "SARVAM_API_KEY": "SARVAM_API_KEY",
+    "SARVAM": "SARVAM_API_KEY",
+    "SARVAM_KEY": "SARVAM_API_KEY",
+    "WHISPER_MODEL": "WHISPER_MODEL",
+    "SARVAM_STT_MODEL": "SARVAM_STT_MODEL",
+    "SARVAM_CHAT_MODEL": "SARVAM_CHAT_MODEL",
+}
+
 
 def _sync_streamlit_secrets() -> None:
-    """Copy keys from Streamlit Cloud Secrets into os.environ when present."""
+    """Copy keys (and common aliases) from Streamlit Cloud Secrets into os.environ."""
     try:
-        for key in (
-            "MISTRAL_API_KEY",
-            "SARVAM_API_KEY",
-            "WHISPER_MODEL",
-            "SARVAM_STT_MODEL",
-            "SARVAM_CHAT_MODEL",
-        ):
-            if key in st.secrets and not os.getenv(key):
-                os.environ[key] = str(st.secrets[key])
+        def _walk(mapping) -> None:
+            for raw_key, value in mapping.items():
+                if isinstance(value, dict) or hasattr(value, "items"):
+                    _walk(value)
+                    continue
+                target = _SECRET_ALIASES.get(str(raw_key).strip().upper())
+                if target and value is not None:
+                    cleaned = str(value).strip().strip('"').strip("'")
+                    if cleaned and not os.getenv(target):
+                        os.environ[target] = cleaned
+
+        _walk(st.secrets)
     except Exception:
         pass
 
@@ -225,6 +240,28 @@ with st.sidebar:
     has_mistral = bool(os.getenv("MISTRAL_API_KEY"))
     has_sarvam = bool(os.getenv("SARVAM_API_KEY"))
     has_ffmpeg = _check_ffmpeg()
+
+    with st.expander("🔑 API keys", expanded=not (has_sarvam or has_mistral)):
+        manual_sarvam = st.text_input(
+            "Sarvam API key",
+            type="password",
+            key="manual_sarvam_key",
+            placeholder="sk_...",
+            help="Optional: paste here if not configured in Streamlit Secrets or .env.",
+        )
+        if manual_sarvam.strip():
+            os.environ["SARVAM_API_KEY"] = manual_sarvam.strip()
+            has_sarvam = True
+
+        manual_mistral = st.text_input(
+            "Mistral API key (optional)",
+            type="password",
+            key="manual_mistral_key",
+            placeholder="...",
+        )
+        if manual_mistral.strip():
+            os.environ["MISTRAL_API_KEY"] = manual_mistral.strip()
+            has_mistral = True
 
     with st.container(horizontal=True):
         if has_sarvam or has_mistral:
